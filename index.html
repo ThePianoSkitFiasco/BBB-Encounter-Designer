@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BBB Encounter Designer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #0a0a14; color: #e0e0e0; min-height: 100vh; padding: 1.5rem; }
+  h1 { font-size: 1.2rem; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .subtitle { font-size: 12px; color: #666; margin-bottom: 1.2rem; }
+
+  .layout { display: grid; grid-template-columns: 1fr 290px; gap: 1rem; }
+  @media(max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel { background: #111122; border: 1px solid #1e1e2e; border-radius: 12px; padding: 1rem; margin-bottom: 10px; }
+  .panel-title { font-size: 11px; font-weight: 700; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+
+  .canvas-wrap { position: relative; border-radius: 10px; overflow: hidden; cursor: default; user-select: none; margin-bottom: 6px; }
+  #arenaCanvas { display: block; width: 100%; image-rendering: pixelated; }
+
+  .sidebar { display: flex; flex-direction: column; gap: 0; }
+
+  .field-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .field-label { font-size: 11px; color: #888; }
+  input[type=number], input[type=text], select, textarea { background: #0d0d1e; border: 1px solid #2a2a3e; border-radius: 7px; padding: 5px 9px; color: #e0e0e0; font-size: 12px; width: 100%; }
+  textarea { min-height: 160px; resize: vertical; font-family: monospace; line-height: 1.45; }
+  input[type=number]:focus, input[type=text]:focus, select:focus, textarea:focus { outline: none; border-color: #555; }
+  input[type=range] { width: 100%; accent-color: #aa44ff; }
+  input[type=color] { width: 40px; height: 28px; border: 1px solid #2a2a3e; border-radius: 6px; background: #0d0d1e; cursor: pointer; padding: 2px; }
+
+  .btn { border: 1px solid #333; border-radius: 8px; padding: 7px 14px; font-size: 12px; cursor: pointer; transition: all 0.15s; background: transparent; color: #ccc; width: 100%; text-align: center; margin-bottom: 6px; }
+  .btn:hover { background: #1a1a2e; }
+  .btn.primary { background: #00ff88; color: #000; border-color: #00ff88; font-weight: 700; }
+  .btn.primary:hover { background: #00dd77; }
+  .btn.add { background: rgba(170,68,255,0.15); color: #cc88ff; border-color: #aa44ff55; }
+  .btn.add:hover { background: rgba(170,68,255,0.25); }
+  .btn.danger { color: #ff6b6b; border-color: #aa222244; }
+  .btn.danger:hover { background: rgba(255,68,68,0.1); }
+  .btn.small { padding: 4px 10px; font-size: 11px; width: auto; margin-bottom: 0; }
+  .btn.inline { width: auto; padding: 5px 10px; margin-bottom: 0; }
+
+  .enemy-list { display: flex; flex-direction: column; gap: 5px; max-height: 180px; overflow-y: auto; }
+  .enemy-list::-webkit-scrollbar { width: 3px; }
+  .enemy-list::-webkit-scrollbar-thumb { background: #333; }
+  .enemy-item { background: #0d0d1e; border: 1.5px solid #2a2a3e; border-radius: 8px; padding: 7px 10px; cursor: pointer; transition: all 0.15s; }
+  .enemy-item:hover { border-color: #444; }
+  .enemy-item.selected { border-color: #aa44ff; background: rgba(170,68,255,0.1); }
+  .enemy-item-top { display: flex; justify-content: space-between; align-items: center; }
+  .enemy-name { font-size: 12px; font-weight: 600; }
+  .enemy-meta { font-size: 10px; color: #666; margin-top: 2px; }
+  .delete-btn { font-size: 18px; color: #444; cursor: pointer; line-height: 1; padding: 0 3px; }
+  .delete-btn:hover { color: #ff6b6b; }
+
+  .type-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
+  .type-item { display: flex; align-items: center; gap: 8px; background: #0d0d1e; border: 1px solid #2a2a3e; border-radius: 7px; padding: 6px 10px; }
+  .type-swatch { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+  .type-name { font-size: 12px; flex: 1; }
+  .type-builtin { font-size: 10px; color: #555; }
+  .type-delete { font-size: 16px; color: #444; cursor: pointer; }
+  .type-delete:hover { color: #ff6b6b; }
+
+  .new-type-row { display: flex; gap: 6px; align-items: center; }
+  .new-type-row input[type=text] { flex: 1; }
+
+  .wave-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .wave-tab { padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1px solid #2a2a3e; color: #888; background: transparent; transition: all 0.15s; }
+  .wave-tab:hover { border-color: #444; color: #ccc; }
+  .wave-tab.active { background: rgba(0,255,136,0.12); border-color: #00ff88; color: #00ff88; }
+  .wave-tab.add-wave { border-style: dashed; }
+  .wave-tab.del-wave { border-color: #aa222244; color: #ff6b6b55; font-size: 13px; padding: 3px 10px; }
+  .wave-tab.del-wave:hover { color: #ff6b6b; background: rgba(255,68,68,0.1); }
+
+  .export-box { background: #050510; border-radius: 8px; padding: 12px; font-family: monospace; font-size: 11px; color: #aaffcc; white-space: pre; overflow-x: auto; border: 1px solid #1a1a2e; max-height: 260px; overflow-y: auto; margin-top: 8px; display: none; line-height: 1.6; }
+
+  .hint-bar { background: rgba(170,68,255,0.08); border: 1px solid #aa44ff33; border-radius: 8px; padding: 8px 12px; font-size: 11px; color: #aa88cc; margin-bottom: 10px; }
+  .check-box { background: rgba(255,170,0,0.06); border: 1px solid #ffaa4433; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; }
+  .check-title { font-size: 11px; font-weight: 700; color: #ffaa44; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+  .check-list { font-size: 11px; color: #d0b080; line-height: 1.6; }
+
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #888; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  .divider { height: 1px; background: #1a1a2e; margin: 8px 0; }
+  .copy-flash { font-size: 11px; color: #00ff88; display: none; text-align: center; margin-top: 4px; }
+  .load-message { font-size: 11px; color: #888; min-height: 14px; text-align: center; margin-top: 2px; }
+  .load-message.ok { color: #00ff88; }
+  .load-message.warn { color: #ff6b6b; }
+
+  .selected-props { background: #0d0d1e; border-radius: 8px; padding: 10px; border: 1px solid #2a2a3e; margin-bottom: 8px; }
+  .prop-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .prop-row:last-child { margin-bottom: 0; }
+  .prop-key { font-size: 11px; color: #888; }
+  .prop-val { font-size: 11px; font-family: monospace; color: #cc88ff; }
+  .intensity-box { background: #0d0d1e; border: 1px solid #2a2a3e; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+  .intensity-value { font-size: 18px; font-weight: 700; color: #00ff88; line-height: 1; }
+  .intensity-guide { font-size: 10px; color: #666; margin-top: 4px; }
+  .enemy-summary { background: #0d0d1e; border: 1px solid #2a2a3e; border-radius: 8px; padding: 8px 10px; font-size: 11px; color: #ccc; line-height: 1.6; }
+  .enemy-summary-total { color: #888; margin-top: 6px; padding-top: 5px; border-top: 1px solid #1a1a2e; }
+
+  .canvas-labels { display: flex; justify-content: space-between; margin-bottom: 10px; }
+  .canvas-labels span { font-size: 11px; color: #444; }
+
+  details { margin-bottom: 0; }
+  details > summary { cursor: pointer; list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  details[open] .panel { border-color: #aa44ff44; }
+</style>
+</head>
+<body>
+
+<h1>BBB Encounter Designer</h1>
+<p class="subtitle">Design enemy waves visually - drag zones, set lanes, export to config.js</p>
+
+<div class="wave-tabs" id="waveTabs"></div>
+
+<div class="layout">
+  <div>
+    <div class="hint-bar" id="hintBar">Select a wave tab, add enemies from the right panel, then drag them into position.</div>
+    <div class="check-box">
+      <div class="check-title">Things to check</div>
+      <div class="check-list" id="warningList">No obvious problems</div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="canvas-wrap">
+      <canvas id="arenaCanvas"></canvas>
+    </div>
+    <div class="canvas-labels">
+      <span>x: arena start</span>
+      <span id="canvasWidthLabel">Arena: 1280px</span>
+      <span id="lockXLabel">x: lockX</span>
+    </div>
+
+    <details>
+      <summary>
+        <div class="panel" style="cursor:pointer; margin-bottom:10px;">
+          <div class="panel-title">
+            <span>Manage Enemy Types</span>
+            <span style="font-size:11px; color:#666; font-weight:400;">click to expand</span>
+          </div>
+          <div style="font-size:11px; color:#666;">Add custom enemy types - they'll appear in the Add Enemy dropdown</div>
+        </div>
+      </summary>
+      <div class="panel" style="margin-top:-8px;">
+        <div class="panel-title">Built-in types</div>
+        <div class="type-list" id="builtinTypeList"></div>
+        <div class="divider"></div>
+        <div class="panel-title">Your custom types <span style="font-weight:400; color:#555; font-size:10px; text-transform:none;">(saved to browser)</span></div>
+        <div class="type-list" id="customTypeList"></div>
+        <div class="new-type-row" style="margin-top:8px;">
+          <input type="color" id="newTypeColor" value="#ff44ff">
+          <input type="text" id="newTypeName" placeholder="e.g. assassin, grunt, boss..." style="flex:1;">
+          <button class="btn add inline" onclick="addCustomType()">Add</button>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="sidebar">
+    <div class="panel">
+      <div class="panel-title">Wave Settings</div>
+      <div class="field-group">
+        <div class="field-label">Trigger point - player reaches this x position</div>
+        <input type="number" id="triggerX" value="400" min="0" onchange="updateWaveData()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Camera lock right edge</div>
+        <input type="number" id="lockX" value="1280" min="100" onchange="updateWaveData(); redraw()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">What is this wave for?</div>
+        <input type="text" id="waveNote" placeholder="e.g. easy intro, brute reveal, mixed pressure" oninput="updateWaveData()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">How intense is this wave</div>
+        <div class="intensity-box">
+          <div class="intensity-value" id="waveIntensity">0</div>
+          <div class="intensity-guide" id="waveIntensityGuide">Light</div>
+          <div class="intensity-guide">1-3 Light . 4-7 Medium . 8+ Heavy</div>
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">What should happen when this wave starts?</div>
+        <input type="text" id="waveOnStart" placeholder="e.g. lockDoor, playAlarm, showMessage" oninput="updateWaveData()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">What should happen when this wave ends?</div>
+        <input type="text" id="waveOnClear" placeholder="e.g. openGate, dropFood, nextScene" oninput="updateWaveData()">
+      </div>
+      <button class="btn" onclick="copyCurrentWave()">Copy this wave</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Add Enemy</div>
+      <div class="field-group">
+        <div class="field-label">Type</div>
+        <select id="newEnemyType"></select>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Role</div>
+        <select id="newEnemyRole">
+          <option value="rusher">Rusher - charges the player</option>
+          <option value="flanker">Flanker - attacks from the side</option>
+          <option value="backer">Backer - hangs back, ranged</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Enters from</div>
+        <select id="newEnemySide">
+          <option value="right">Right side of screen</option>
+          <option value="left">Left side of screen</option>
+        </select>
+      </div>
+      <button class="btn add" onclick="addEnemy()">+ Add to wave</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Enemies in this wave</div>
+      <div class="enemy-list" id="enemyList"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Who’s in this wave</div>
+      <div class="enemy-summary" id="enemySummary">No enemies yet</div>
+    </div>
+
+    <div class="panel" id="selectedPanel" style="display:none;">
+      <div class="panel-title">Selected - drag on arena to reposition</div>
+      <div class="selected-props" id="selectedProps"></div>
+      <div class="field-group">
+        <div class="field-label">Zone width - how far they patrol</div>
+        <input type="range" id="zoneWidthSlider" min="50" max="700" value="250" oninput="updateZoneWidth(this.value)">
+        <div style="font-size:11px; color:#888; text-align:right;" id="zoneWidthVal">250px</div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Lane</div>
+        <select id="laneSelect" onchange="updateLane(this.value)">
+          <option value="625">Back lane (y=625)</option>
+          <option value="638">Lane 2 (y=638)</option>
+          <option value="655" selected>Centre lane (y=655)</option>
+          <option value="672">Lane 4 (y=672)</option>
+          <option value="695">Front lane (y=695)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Wait before this enemy appears</div>
+        <input type="number" id="spawnDelayInput" value="0" min="0" onchange="updateSpawnDelay(this.value)" oninput="updateSpawnDelay(this.value)">
+        <div style="font-size:11px; color:#888;">0 = appears straight away</div>
+      </div>
+      <button class="btn add" onclick="copySelectedEnemy()">Copy this enemy</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Load your encounter</div>
+      <div class="field-group">
+        <textarea id="importEncounterText" placeholder="Paste your encounter code here&#10;&#10;Example:&#10;&#10;level1Encounters: [&#10;  {&#10;    triggerX: 400,&#10;    lockX: 1280,&#10;    enemies: [&#10;      { type: 'ninja', role: 'rusher', entrySide: 'right', spawnX: 1100, zoneCenter: 900, zoneWidth: 250, laneY: 655 }&#10;    ]&#10;  }&#10;]"></textarea>
+      </div>
+      <button class="btn add" onclick="loadEncounter()">Load into editor</button>
+      <div class="load-message" id="loadMessage"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Save your work</div>
+      <div class="field-group">
+        <input type="text" id="layoutName" placeholder="Give this layout a name">
+      </div>
+      <button class="btn add" onclick="saveLayout()">Save this layout</button>
+      <div class="field-group">
+        <select id="savedLayouts">
+          <option value="">Choose a saved layout</option>
+        </select>
+      </div>
+      <button class="btn" onclick="loadSavedLayout()">Load saved layout</button>
+      <button class="btn danger" onclick="deleteSavedLayout()">Delete saved layout</button>
+      <div class="load-message" id="saveMessage"></div>
+    </div>
+
+    <button class="btn primary" onclick="exportConfig()">Export config.js format</button>
+    <button class="btn" onclick="copyExport()">Copy to clipboard</button>
+    <div class="copy-flash" id="copyFlash">Copied!</div>
+    <div class="export-box" id="exportBox"></div>
+  </div>
+</div>
+
+<script>
+const CANVAS_W = 680;
+const CANVAS_H = 220;
+const LANES = [625, 638, 655, 672, 695];
+const ENEMY_RADIUS = 14;
+const PRESETS_KEY = 'bbb_encounter_presets';
+
+const BUILTIN_TYPES = [
+  { id: 'ninja',   name: 'Ninja',   color: '#ff4444', builtin: true },
+  { id: 'brute',   name: 'Brute',   color: '#ff8800', builtin: true },
+  { id: 'charles', name: 'Charles', color: '#00aaee', builtin: true },
+];
+
+function loadCustomTypes() {
+  try { return JSON.parse(localStorage.getItem('bbb_enemy_types') || '[]'); } catch { return []; }
+}
+function saveCustomTypes(types) {
+  localStorage.setItem('bbb_enemy_types', JSON.stringify(types));
+}
+
+let customTypes = loadCustomTypes();
+let allTypes = () => [...BUILTIN_TYPES, ...customTypes];
+
+let waves = [
+  { triggerX: 400,  lockX: 1280, note: '', onStart: '', onClear: '', enemies: [] },
+  { triggerX: 1600, lockX: 2400, note: '', onStart: '', onClear: '', enemies: [] },
+  { triggerX: 3200, lockX: 4000, note: '', onStart: '', onClear: '', enemies: [] }
+];
+let currentWave = 0;
+let selectedEnemy = null;
+let dragging = false;
+let idCounter = 0;
+
+const canvas = document.getElementById('arenaCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = CANVAS_W;
+canvas.height = CANVAS_H;
+
+function getTypeInfo(typeId) {
+  return allTypes().find(t => t.id === typeId) || { name: typeId, color: '#888' };
+}
+
+function wave() { return waves[currentWave]; }
+
+function enemyValue(type) {
+  if (type === 'ninja') return 1;
+  if (type === 'brute') return 3;
+  if (type === 'charles') return 4;
+  return 2;
+}
+
+function updateWaveIntensity() {
+  const total = wave().enemies.reduce((sum, e) => sum + enemyValue(e.type), 0);
+  const guide = total >= 8 ? 'Heavy' : total >= 4 ? 'Medium' : 'Light';
+  document.getElementById('waveIntensity').textContent = total;
+  document.getElementById('waveIntensityGuide').textContent = guide;
+}
+
+function updateEnemySummary() {
+  const box = document.getElementById('enemySummary');
+  const enemies = wave().enemies;
+  box.innerHTML = '';
+  if (enemies.length === 0) {
+    box.textContent = 'No enemies yet';
+    return;
+  }
+
+  const counts = {};
+  enemies.forEach(e => { counts[e.type] = (counts[e.type] || 0) + 1; });
+  Object.keys(counts).forEach(type => {
+    const row = document.createElement('div');
+    row.textContent = getTypeInfo(type).name + ' × ' + counts[type];
+    box.appendChild(row);
+  });
+  const total = document.createElement('div');
+  total.className = 'enemy-summary-total';
+  total.textContent = 'Total enemies: ' + enemies.length;
+  box.appendChild(total);
+}
+
+function gameToCanvas(gx, laneY) {
+  const w = wave();
+  const lockW = 1280;
+  const x = ((gx - (w.lockX - lockW)) / lockW) * CANVAS_W;
+  const laneIdx = LANES.indexOf(laneY);
+  const li = laneIdx >= 0 ? laneIdx : 2;
+  const y = 28 + (li / (LANES.length - 1)) * (CANVAS_H - 56);
+  return { x, y };
+}
+
+function canvasToGame(cx, cy) {
+  const w = wave();
+  const lockW = 1280;
+  const gx = Math.round((cx / CANVAS_W) * lockW + (w.lockX - lockW));
+  const lp = Math.max(0, Math.min(1, (cy - 28) / (CANVAS_H - 56)));
+  const li = Math.round(lp * (LANES.length - 1));
+  return { gx, laneY: LANES[Math.max(0, Math.min(LANES.length-1, li))] };
+}
+
+function redraw() {
+  const w = wave();
+  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+  ctx.fillStyle = '#0d0d1e';
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  ctx.fillStyle = '#080816';
+  ctx.fillRect(0, 0, CANVAS_W, 18);
+  ctx.fillRect(0, CANVAS_H - 18, CANVAS_W, 18);
+
+  LANES.forEach((lane, i) => {
+    const y = 28 + (i / (LANES.length - 1)) * (CANVAS_H - 56);
+    ctx.strokeStyle = '#1a1a30';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 7]);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CANVAS_W, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#2a2a44';
+    ctx.font = '9px monospace';
+    ctx.fillText('y='+lane, 3, y - 2);
+  });
+
+  ctx.strokeStyle = '#00ff8822';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(1, 1, CANVAS_W - 2, CANVAS_H - 2);
+
+  wave().enemies.forEach(e => {
+    const isSel = selectedEnemy && selectedEnemy.id === e.id;
+    const ti = getTypeInfo(e.type);
+    const col = ti.color;
+    const pos = gameToCanvas(e.zoneCenter, e.laneY);
+    const spawnPos = gameToCanvas(e.spawnX, e.laneY);
+    const zw = (e.zoneWidth / 1280) * CANVAS_W;
+
+    ctx.fillStyle = col + '18';
+    ctx.fillRect(pos.x - zw/2, 0, zw, CANVAS_H);
+    ctx.strokeStyle = col + (isSel ? '99' : '33');
+    ctx.lineWidth = isSel ? 1.5 : 1;
+    ctx.setLineDash([3, 3]);
+    ctx.strokeRect(pos.x - zw/2, 0, zw, CANVAS_H);
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = col + (isSel ? 'bb' : '55');
+    ctx.lineWidth = isSel ? 2 : 1;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(spawnPos.x, spawnPos.y);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, ENEMY_RADIUS, 0, Math.PI*2);
+    ctx.fillStyle = isSel ? col : col + 'bb';
+    ctx.fill();
+    if (isSel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
+
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 9px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(ti.name.substring(0,2).toUpperCase(), pos.x, pos.y + 3);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = col + 'cc';
+    ctx.font = '9px system-ui';
+    ctx.fillText(e.entrySide === 'right' ? '<' : '>', pos.x + ENEMY_RADIUS + 2, pos.y + 3);
+
+    ctx.fillStyle = '#aaa';
+    ctx.font = '8px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(e.role, pos.x, pos.y + ENEMY_RADIUS + 10);
+    ctx.textAlign = 'left';
+  });
+
+  document.getElementById('canvasWidthLabel').textContent = 'Arena: ' + w.lockX + 'px wide';
+  document.getElementById('lockXLabel').textContent = 'lockX: ' + w.lockX;
+  buildLegend();
+}
+
+function buildLegend() {
+  const lg = document.getElementById('legend');
+  const usedTypes = [...new Set(wave().enemies.map(e => e.type))];
+  if (usedTypes.length === 0) { lg.innerHTML = ''; return; }
+  lg.innerHTML = usedTypes.map(tid => {
+    const ti = getTypeInfo(tid);
+    return `<div class="legend-item"><div class="legend-dot" style="background:${ti.color}"></div>${ti.name}</div>`;
+  }).join('') + `<div class="legend-item"><div style="width:10px;height:10px;border:1px dashed #555;flex-shrink:0;"></div>Zone</div>`;
+}
+
+function buildTypeDropdown() {
+  const sel = document.getElementById('newEnemyType');
+  const cur = sel.value;
+  sel.innerHTML = allTypes().map(t =>
+    `<option value="${t.id}">${t.name}</option>`
+  ).join('');
+  if (cur && allTypes().find(t => t.id === cur)) sel.value = cur;
+}
+
+function buildTypeManager() {
+  const bl = document.getElementById('builtinTypeList');
+  bl.innerHTML = BUILTIN_TYPES.map(t => `
+    <div class="type-item">
+      <div class="type-swatch" style="background:${t.color}"></div>
+      <div class="type-name">${t.name}</div>
+      <div class="type-builtin">built-in</div>
+    </div>
+  `).join('');
+
+  const cl = document.getElementById('customTypeList');
+  if (customTypes.length === 0) {
+    cl.innerHTML = '<div style="font-size:11px;color:#444;padding:4px 0;">No custom types yet</div>';
+    return;
+  }
+  cl.innerHTML = customTypes.map(t => `
+    <div class="type-item">
+      <div class="type-swatch" style="background:${t.color}"></div>
+      <div class="type-name">${t.name}</div>
+      <div class="type-delete" onclick="deleteCustomType('${t.id}')">x</div>
+    </div>
+  `).join('');
+}
+
+function addCustomType() {
+  const name = document.getElementById('newTypeName').value.trim();
+  const color = document.getElementById('newTypeColor').value;
+  if (!name) return;
+  const id = name.toLowerCase().replace(/\s+/g, '_');
+  if (allTypes().find(t => t.id === id)) { alert('A type with that name already exists'); return; }
+  customTypes.push({ id, name, color });
+  saveCustomTypes(customTypes);
+  document.getElementById('newTypeName').value = '';
+  buildTypeDropdown();
+  buildTypeManager();
+  updateEnemySummary();
+}
+
+function deleteCustomType(id) {
+  customTypes = customTypes.filter(t => t.id !== id);
+  saveCustomTypes(customTypes);
+  buildTypeDropdown();
+  buildTypeManager();
+  buildEnemyList();
+  updateEnemySummary();
+  redraw();
+}
+
+function buildWaveTabs() {
+  const tabs = document.getElementById('waveTabs');
+  tabs.innerHTML = '';
+  waves.forEach((w, i) => {
+    const t = document.createElement('button');
+    t.className = 'wave-tab' + (i === currentWave ? ' active' : '');
+    t.textContent = 'Wave ' + (i+1) + ' (' + w.enemies.length + ')';
+    t.onclick = () => { currentWave = i; selectedEnemy = null; loadWaveUI(); buildWaveTabs(); };
+    tabs.appendChild(t);
+  });
+  const add = document.createElement('button');
+  add.className = 'wave-tab add-wave';
+  add.textContent = '+ Wave';
+  add.onclick = () => {
+    const last = waves[waves.length-1];
+    waves.push({ triggerX: last.triggerX + 1200, lockX: last.lockX + 1280, note: '', onStart: '', onClear: '', enemies: [] });
+    currentWave = waves.length - 1;
+    loadWaveUI(); buildWaveTabs();
+  };
+  tabs.appendChild(add);
+  if (waves.length > 1) {
+    const del = document.createElement('button');
+    del.className = 'wave-tab del-wave';
+    del.textContent = 'x Remove wave';
+    del.onclick = () => {
+      if (!confirm('Remove Wave ' + (currentWave+1) + '?')) return;
+      waves.splice(currentWave, 1);
+      currentWave = Math.max(0, currentWave - 1);
+      selectedEnemy = null;
+      loadWaveUI(); buildWaveTabs();
+    };
+    tabs.appendChild(del);
+  }
+}
+
+function loadWaveUI() {
+  const w = wave();
+  document.getElementById('triggerX').value = w.triggerX;
+  document.getElementById('lockX').value = w.lockX;
+  document.getElementById('waveNote').value = w.note || '';
+  document.getElementById('waveOnStart').value = w.onStart || '';
+  document.getElementById('waveOnClear').value = w.onClear || '';
+  document.getElementById('selectedPanel').style.display = 'none';
+  selectedEnemy = null;
+  buildEnemyList();
+  redraw();
+  updateHint();
+  updateWarnings();
+  updateWaveIntensity();
+  updateEnemySummary();
+}
+
+function updateWaveData() {
+  wave().triggerX = parseInt(document.getElementById('triggerX').value) || 400;
+  wave().lockX = parseInt(document.getElementById('lockX').value) || 1280;
+  wave().note = document.getElementById('waveNote').value;
+  wave().onStart = document.getElementById('waveOnStart').value;
+  wave().onClear = document.getElementById('waveOnClear').value;
+  buildWaveTabs();
+  redraw();
+  updateWarnings();
+  updateWaveIntensity();
+}
+
+function addEnemy() {
+  const type = document.getElementById('newEnemyType').value;
+  const role = document.getElementById('newEnemyRole').value;
+  const side = document.getElementById('newEnemySide').value;
+  const w = wave();
+  const lockW = 1280;
+  const centerX = w.lockX - lockW/2 + (Math.random() - 0.5) * 400;
+  const ti = getTypeInfo(type);
+  const e = {
+    id: ++idCounter, type, role,
+    entrySide: side,
+    spawnX: side === 'right' ? w.lockX - 100 : w.lockX - lockW + 100,
+    zoneCenter: Math.round(Math.max(w.lockX - lockW + 60, Math.min(w.lockX - 60, centerX))),
+    zoneWidth: type === 'charles' ? 500 : 250,
+    laneY: LANES[2],
+    spawnDelay: 0
+  };
+  w.enemies.push(e);
+  selectEnemy(e);
+  buildEnemyList();
+  buildWaveTabs();
+  redraw();
+  updateHint();
+  updateWarnings();
+  updateWaveIntensity();
+  updateEnemySummary();
+}
+
+function copySelectedEnemy() {
+  if (!selectedEnemy) return;
+  const w = wave();
+  const lockW = 1280;
+  const leftEdge = w.lockX - lockW + 60;
+  const rightEdge = w.lockX - 60;
+  let zoneCenter = selectedEnemy.zoneCenter + 90;
+  if (zoneCenter > rightEdge) zoneCenter = selectedEnemy.zoneCenter - 90;
+  zoneCenter = Math.max(leftEdge, Math.min(rightEdge, zoneCenter));
+  const e = {
+    ...selectedEnemy,
+    id: ++idCounter,
+    zoneCenter: Math.round(zoneCenter)
+  };
+  e.spawnX = e.entrySide === 'right'
+    ? Math.min(w.lockX, e.zoneCenter + 200)
+    : Math.max(w.lockX - lockW, e.zoneCenter - 200);
+  w.enemies.push(e);
+  selectEnemy(e);
+  buildEnemyList();
+  buildWaveTabs();
+  redraw();
+  updateHint();
+  updateWarnings();
+  updateWaveIntensity();
+  updateEnemySummary();
+}
+
+function copyCurrentWave() {
+  const copy = {
+    ...wave(),
+    enemies: wave().enemies.map(e => ({
+      ...e,
+      id: ++idCounter
+    }))
+  };
+  waves.splice(currentWave + 1, 0, copy);
+  currentWave += 1;
+  selectedEnemy = null;
+  loadWaveUI();
+  buildWaveTabs();
+  redraw();
+  updateWarnings();
+  updateWaveIntensity();
+  updateEnemySummary();
+}
+
+function buildEnemyList() {
+  const list = document.getElementById('enemyList');
+  if (wave().enemies.length === 0) {
+    list.innerHTML = '<div style="font-size:11px;color:#444;text-align:center;padding:14px;">No enemies yet - add one above</div>';
+    return;
+  }
+  list.innerHTML = '';
+  wave().enemies.forEach((e, i) => {
+    const ti = getTypeInfo(e.type);
+    const isSel = selectedEnemy && selectedEnemy.id === e.id;
+    const item = document.createElement('div');
+    item.className = 'enemy-item' + (isSel ? ' selected' : '');
+    item.innerHTML = `
+      <div class="enemy-item-top">
+        <span class="enemy-name" style="color:${ti.color}">${ti.name} #${i+1}</span>
+        <span class="delete-btn" data-id="${e.id}">x</span>
+      </div>
+      <div class="enemy-meta">${e.role} . ${e.entrySide} . lane y=${e.laneY}</div>
+    `;
+    item.querySelector('.delete-btn').addEventListener('click', ev => { ev.stopPropagation(); deleteEnemy(e.id); });
+    item.addEventListener('click', () => selectEnemy(e));
+    list.appendChild(item);
+  });
+}
+
+function selectEnemy(e) {
+  selectedEnemy = e;
+  document.getElementById('selectedPanel').style.display = 'block';
+  document.getElementById('zoneWidthSlider').value = e.zoneWidth;
+  document.getElementById('zoneWidthVal').textContent = e.zoneWidth + 'px';
+  document.getElementById('laneSelect').value = e.laneY;
+  document.getElementById('spawnDelayInput').value = e.spawnDelay || 0;
+  updateSelectedProps();
+  buildEnemyList();
+  redraw();
+  updateHint();
+}
+
+function updateSelectedProps() {
+  if (!selectedEnemy) return;
+  const e = selectedEnemy;
+  document.getElementById('selectedProps').innerHTML = `
+    <div class="prop-row"><span class="prop-key">Zone centre</span><span class="prop-val">x=${Math.round(e.zoneCenter)}</span></div>
+    <div class="prop-row"><span class="prop-key">Zone width</span><span class="prop-val">${e.zoneWidth}px</span></div>
+    <div class="prop-row"><span class="prop-key">Lane</span><span class="prop-val">y=${e.laneY}</span></div>
+    <div class="prop-row"><span class="prop-key">Enters from</span><span class="prop-val">${e.entrySide}</span></div>
+    <div class="prop-row"><span class="prop-key">Wait</span><span class="prop-val">${e.spawnDelay || 0}ms</span></div>
+  `;
+}
+
+function updateZoneWidth(val) {
+  if (!selectedEnemy) return;
+  selectedEnemy.zoneWidth = parseInt(val);
+  document.getElementById('zoneWidthVal').textContent = val + 'px';
+  updateSelectedProps();
+  redraw();
+  updateWarnings();
+  updateWaveIntensity();
+}
+
+function updateLane(val) {
+  if (!selectedEnemy) return;
+  selectedEnemy.laneY = parseInt(val);
+  updateSelectedProps();
+  buildEnemyList();
+  redraw();
+  updateWarnings();
+  updateWaveIntensity();
+}
+
+function updateSpawnDelay(val) {
+  if (!selectedEnemy) return;
+  selectedEnemy.spawnDelay = Math.max(0, parseInt(val) || 0);
+  document.getElementById('spawnDelayInput').value = selectedEnemy.spawnDelay;
+  updateSelectedProps();
+  updateWarnings();
+  updateWaveIntensity();
+}
+
+function deleteEnemy(id) {
+  wave().enemies = wave().enemies.filter(e => e.id !== id);
+  if (selectedEnemy && selectedEnemy.id === id) {
+    selectedEnemy = null;
+    document.getElementById('selectedPanel').style.display = 'none';
+  }
+  buildEnemyList();
+  buildWaveTabs();
+  redraw();
+  updateHint();
+  updateWarnings();
+  updateWaveIntensity();
+  updateEnemySummary();
+}
+
+function updateHint() {
+  const h = document.getElementById('hintBar');
+  if (wave().enemies.length === 0) h.textContent = 'Add your first enemy using the panel on the right.';
+  else if (!selectedEnemy) h.textContent = 'Click an enemy in the list to select it - then drag it on the arena to set its zone position.';
+  else h.textContent = 'Drag ' + getTypeInfo(selectedEnemy.type).name + ' on the arena to reposition. Use the slider to change zone width. Drag up/down to change lane.';
+}
+
+function getWaveWarnings() {
+  const w = wave();
+  const warnings = [];
+  const add = msg => { if (!warnings.includes(msg)) warnings.push(msg); };
+  const counts = {};
+  const leftEdge = w.lockX - 1280;
+  const rightEdge = w.lockX;
+
+  if (w.triggerX >= w.lockX) add('This wave may trigger too late');
+
+  w.enemies.forEach(e => {
+    counts[e.laneY] = (counts[e.laneY] || 0) + 1;
+    if (e.zoneCenter - leftEdge < 80 || rightEdge - e.zoneCenter < 80) {
+      add('One enemy is very close to the edge');
+    }
+  });
+
+  Object.values(counts).forEach(count => {
+    if (count > 3) add('This lane is getting crowded');
+  });
+
+  for (let i = 0; i < w.enemies.length; i++) {
+    for (let j = i + 1; j < w.enemies.length; j++) {
+      const a = w.enemies[i];
+      const b = w.enemies[j];
+      if (a.laneY === b.laneY && Math.abs(a.zoneCenter - b.zoneCenter) < 70) {
+        add('2 enemies are sitting almost on top of each other');
+      }
+    }
+  }
+
+  return warnings;
+}
+
+function updateWarnings() {
+  const list = document.getElementById('warningList');
+  const warnings = getWaveWarnings();
+  list.innerHTML = '';
+  if (warnings.length === 0) {
+    list.textContent = 'No obvious problems';
+    return;
+  }
+  warnings.forEach(w => {
+    const item = document.createElement('div');
+    item.textContent = w;
+    list.appendChild(item);
+  });
+}
+
+canvas.addEventListener('mousedown', e => {
+  if (!selectedEnemy) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (CANVAS_W / rect.width);
+  const my = (e.clientY - rect.top) * (CANVAS_H / rect.height);
+  const pos = gameToCanvas(selectedEnemy.zoneCenter, selectedEnemy.laneY);
+  if (Math.hypot(mx - pos.x, my - pos.y) < ENEMY_RADIUS + 12) dragging = true;
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (!dragging || !selectedEnemy) {
+    if (selectedEnemy) {
+      const rect = canvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (CANVAS_W / rect.width);
+      const my = (e.clientY - rect.top) * (CANVAS_H / rect.height);
+      const pos = gameToCanvas(selectedEnemy.zoneCenter, selectedEnemy.laneY);
+      canvas.style.cursor = Math.hypot(mx - pos.x, my - pos.y) < ENEMY_RADIUS + 12 ? 'grab' : 'default';
+    } else { canvas.style.cursor = 'default'; }
+    return;
+  }
+  canvas.style.cursor = 'grabbing';
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (CANVAS_W / rect.width);
+  const my = (e.clientY - rect.top) * (CANVAS_H / rect.height);
+  const gp = canvasToGame(mx, my);
+  const w = wave();
+  const lockW = 1280;
+  selectedEnemy.zoneCenter = Math.max(w.lockX - lockW + 60, Math.min(w.lockX - 60, gp.gx));
+  selectedEnemy.laneY = gp.laneY;
+  selectedEnemy.spawnX = selectedEnemy.entrySide === 'right'
+    ? Math.min(w.lockX, selectedEnemy.zoneCenter + 200)
+    : Math.max(w.lockX - lockW, selectedEnemy.zoneCenter - 200);
+  document.getElementById('laneSelect').value = selectedEnemy.laneY;
+  updateSelectedProps();
+  buildEnemyList();
+  redraw();
+  updateWarnings();
+});
+
+canvas.addEventListener('mouseup', () => { dragging = false; });
+canvas.addEventListener('mouseleave', () => { dragging = false; });
+
+function showLoadMessage(text, type) {
+  const el = document.getElementById('loadMessage');
+  el.textContent = text;
+  el.className = 'load-message ' + type;
+}
+
+function showSaveMessage(text, type) {
+  const el = document.getElementById('saveMessage');
+  el.textContent = text;
+  el.className = 'load-message ' + type;
+}
+
+function loadPresets() {
+  try { return JSON.parse(localStorage.getItem(PRESETS_KEY) || '{}'); } catch { return {}; }
+}
+
+function savePresets(presets) {
+  localStorage.setItem(PRESETS_KEY, JSON.stringify(presets));
+}
+
+function prepareWaves(data) {
+  return data.map(w => {
+    w = w || {};
+    const lockX = parseInt(w.lockX) || 1280;
+    const triggerX = parseInt(w.triggerX) || 400;
+    const enemies = Array.isArray(w.enemies) ? w.enemies : [];
+    return {
+      ...w,
+      triggerX,
+      lockX,
+      note: w.note || '',
+      onStart: w.onStart || '',
+      onClear: w.onClear || '',
+      enemies: enemies.map(e => {
+        e = e || {};
+        const entrySide = e.entrySide || 'right';
+        const zoneCenter = e.zoneCenter == null ? lockX - 640 : e.zoneCenter;
+        return {
+          ...e,
+          id: ++idCounter,
+          type: e.type || 'ninja',
+          role: e.role || 'rusher',
+          entrySide,
+          spawnX: e.spawnX == null ? (entrySide === 'right' ? lockX - 100 : lockX - 1180) : e.spawnX,
+          zoneCenter,
+          zoneWidth: e.zoneWidth == null ? 250 : e.zoneWidth,
+          laneY: e.laneY == null ? LANES[2] : e.laneY,
+          spawnDelay: e.spawnDelay == null ? 0 : e.spawnDelay
+        };
+      })
+    };
+  });
+}
+
+function applyLoadedWaves(data, messageFn) {
+  waves = prepareWaves(data);
+  currentWave = 0;
+  selectedEnemy = null;
+  loadWaveUI();
+  buildWaveTabs();
+  redraw();
+  messageFn('Loaded. You can now move things around.', 'ok');
+}
+
+function refreshSavedLayouts() {
+  const select = document.getElementById('savedLayouts');
+  const current = select.value;
+  const presets = loadPresets();
+  select.innerHTML = '<option value="">Choose a saved layout</option>';
+  Object.keys(presets).sort().forEach(name => {
+    const option = document.createElement('option');
+    option.value = name;
+    option.textContent = name;
+    select.appendChild(option);
+  });
+  if (current && presets[current]) select.value = current;
+}
+
+function loadEncounter() {
+  const raw = document.getElementById('importEncounterText').value.trim();
+  if (!raw) return;
+
+  let cleaned = raw
+    .replace(/\/\/.*$/gm, '')
+    .replace(/^\s*level1Encounters\s*:\s*/, '')
+    .replace(/'/g, '"')
+    .replace(/,\s*([}\]])/g, '$1')
+    .replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g, '$1"$2":');
+
+  let data;
+  try {
+    data = JSON.parse(cleaned);
+  } catch {
+    showLoadMessage('That didn’t work. Try pasting it again.', 'warn');
+    return;
+  }
+
+  if (!Array.isArray(data) || !data.every(w => w && 'triggerX' in w && 'lockX' in w && 'enemies' in w && Array.isArray(w.enemies))) {
+    showLoadMessage('That doesn’t look like a valid encounter setup.', 'warn');
+    return;
+  }
+
+  applyLoadedWaves(data, showLoadMessage);
+}
+
+function saveLayout() {
+  const name = document.getElementById('layoutName').value.trim();
+  if (!name) return;
+  const presets = loadPresets();
+  presets[name] = JSON.parse(JSON.stringify(waves));
+  savePresets(presets);
+  refreshSavedLayouts();
+  document.getElementById('savedLayouts').value = name;
+  showSaveMessage('Saved.', 'ok');
+}
+
+function loadSavedLayout() {
+  const name = document.getElementById('savedLayouts').value;
+  if (!name) return;
+  const presets = loadPresets();
+  if (!presets[name] || !Array.isArray(presets[name])) return;
+  applyLoadedWaves(presets[name], showSaveMessage);
+}
+
+function deleteSavedLayout() {
+  const name = document.getElementById('savedLayouts').value;
+  if (!name) return;
+  const presets = loadPresets();
+  delete presets[name];
+  savePresets(presets);
+  refreshSavedLayouts();
+  showSaveMessage('Deleted.', 'ok');
+}
+
+function exportString(value) {
+  return String(value || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function exportConfig() {
+  const lines = ['// Paste into src/config.js -> level1Encounters', ''];
+  lines.push('level1Encounters: [');
+  waves.forEach((w, wi) => {
+    lines.push('  {');
+    lines.push(`    triggerX: ${w.triggerX}, lockX: ${w.lockX},`);
+    lines.push(`    note: '${exportString(w.note)}',`);
+    lines.push(`    onStart: '${exportString(w.onStart)}',`);
+    lines.push(`    onClear: '${exportString(w.onClear)}',`);
+    lines.push('    enemies: [');
+    w.enemies.forEach(e => {
+      lines.push(`      { type: '${e.type}', role: '${e.role}', entrySide: '${e.entrySide}', spawnX: ${Math.round(e.spawnX)}, zoneCenter: ${Math.round(e.zoneCenter)}, zoneWidth: ${e.zoneWidth}, laneY: ${e.laneY}, spawnDelay: ${e.spawnDelay || 0} },`);
+    });
+    lines.push('    ]');
+    lines.push('  }' + (wi < waves.length-1 ? ',' : ''));
+  });
+  lines.push(']');
+  const out = lines.join('\n');
+  document.getElementById('exportBox').textContent = out;
+  document.getElementById('exportBox').style.display = 'block';
+  return out;
+}
+
+function copyExport() {
+  const text = exportConfig();
+  navigator.clipboard.writeText(text).then(() => {
+    const f = document.getElementById('copyFlash');
+    f.style.display = 'block';
+    setTimeout(() => f.style.display = 'none', 2000);
+  });
+}
+
+buildTypeDropdown();
+buildTypeManager();
+refreshSavedLayouts();
+buildWaveTabs();
+loadWaveUI();
+</script>
+</body>
+</html>
